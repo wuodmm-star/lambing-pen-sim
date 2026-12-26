@@ -32,8 +32,8 @@ def contraction(real,phase=0):
     p=((real+phase)%90.)/90.; env=math.sin(math.pi*p/.67)**2 if p<.67 else 0.
     return env,max(0,math.sin(2*math.pi*real/6.5))**.7*env
 class Pen:
-    def __init__(s,seed,hours,births=None,old_lambs=0,n=None,kinds=None):
-        r=s.r=random.Random(seed); s.t=0; s.T=int(hours*3600); s.lib=load_lib()
+    def __init__(s,seed,hours,births=None,old_lambs=0,n=None,kinds=None,updown=0.):
+        r=s.r=random.Random(seed); s.t=0; s.updown=updown; s.T=int(hours*3600); s.lib=load_lib()
         s.W=r.uniform(8.,15.); s.D=r.uniform(6.,10.); s.n=n or max(25,min(85,int(s.W*s.D/r.uniform(1.1,1.8))))
         s.rack=r.choice(["back","left","right"]) if s.n<40 else r.choice(["back,left","back,right","left,right"]); s.water=(r.choice([.5,s.W-.5]),.5)
         s.kinds=kinds or r.choice([["white"]]*4+[["white","black"]]*4+[["white","white","white","black"]]*3+[["black"]]*2+[["white","black","goat"],["goat"]])
@@ -137,6 +137,7 @@ class Ewe(Animal):
         P=s.p; stage2=r.uniform(.12,.88)*P.T; bad=r.random()<.22
         c=(r.choice(["head_back","one_leg_back","both_legs_back","breech","posterior","oversize","cervix"]) if bad else "normal"); C=[i for i,l in enumerate(P.lib) if l["case"]==c and (c!="normal" or l["born"])]
         s.lab=dict(t0=stage2-lognorm(r,85,.35)*60,t2=stage2,lib=r.choice(C),twin=r.random()<.33,stand=False,stuck_part=None)
+        if P.updown: q=random.Random(P.T*31+s.i*7+int(stage2)); s.lab["down"]=lognorm(q,45,.7) if q.random()<P.updown else None      # seconds on her side at a time; the real ewe 308 (Tjotta): median 25 s before her first lamb, 65 s before the second, 14 and 6 times
     def due(s): return s.lab is not None and s.p.t>=s.lab["t0"]
     def main(s):
         if s.r.random()<.55: s.lying=True; s.pose(s.r.choice(["STERNAL","STERNAL","STERNAL_LOW"])); yield from s.lie_bout(s.r.uniform(60,2400)); yield from s.get_up()
@@ -257,7 +258,7 @@ class Ewe(Animal):
             if standing and s.lying: yield from s.get_up()
             if not standing:
                 if not s.lying: yield from s.lie_down(paw=r.random()<.3)
-                tired=max(.3,1-(P.t-t0)/9000); T=lognorm(r,330/tired,.5)
+                tired=max(.3,1-(P.t-t0)/9000); m=s.lab.get("down"); T=lognorm(r,m,.6) if m else lognorm(r,330/tired,.5)
                 if born: T=min(T,max(10,born-(P.t-t0)+5)) if born-(P.t-t0)<240 else T
                 done=yield from s.strain_lying(T,off,1.,out)
                 if done: break
@@ -270,7 +271,7 @@ class Ewe(Animal):
                 if done: break
             if not standing and (born is None or born-(P.t-t0)>90):
                 yield from s.get_up();
-                for _ in range(int(r.uniform(15,70))):
+                for _ in range(int(lognorm(r,75,.6) if s.lab.get("down") else r.uniform(15,70))):
                     out(); s.pose("STAND" if r.random()<.6 else "LOOKBACK"); yield
                 if r.random()<.4: yield from s.circle(); out()
             if P.t>=P.T-1: yield
@@ -323,7 +324,7 @@ def make(seed,hours,births=None,old=0,**k):
     return S,meta,p.truth
 if __name__=="__main__":
     seed=int(sys.argv[1]); h=float(sys.argv[2]); out=sys.argv[3]; b=int(sys.argv[4]) if len(sys.argv)>4 and sys.argv[4]!="-" else None
-    S,meta,tr=make(seed,h,b); np.savez_compressed(out+".npz",S=S.astype(np.float32),meta=json.dumps(meta)); json.dump(tr,open(out+"_truth.json","w"),indent=1)
+    S,meta,tr=make(seed,h,b,updown=float(sys.argv[5]) if len(sys.argv)>5 else 0.); np.savez_compressed(out+".npz",S=S.astype(np.float32),meta=json.dumps(meta)); json.dump(tr,open(out+"_truth.json","w"),indent=1)
     L=S[:,:meta["n"]]; lie=np.isin(L[...,3],[PI[x] for x in("STERNAL","STERNAL_LOW","LATERAL","LATERAL_REST")]).mean(); eat=(L[...,3]==PI["FEED"]).mean()
     from itertools import combinations
     class O: pass

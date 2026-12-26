@@ -2,8 +2,9 @@
 Who is where comes from follow.py (every camera looks for the known ewes); this file only judges the state from the history of each number.
 posture : up / lying / flat
 birth   : ""  ->  "soon" 快生了  ->  "labour" 生产中  ->  "hard" 难产  or  "lamb" 羊羔已出来  ->  "done" 生产结束
-Messages: labour (at the latest `t_lab` seconds after she began to push on her side or something showed), hard (she pushes and for `t_hard` seconds
-nothing has moved on; in the birth simulation all births that need help stand still that long, 5 % of the normal ones), lamb, done.
+Messages: labour (something shows; or she pushes on her side; or she went down on her side `n_bout` times within `t_bout` seconds, `m_bout` minutes in all: the real
+ewe of the Tjotta recording gets up between the pushes and lies only 10-80 s at a time), hard (nothing has moved on although she has pushed for `t_hard` seconds in all, each push
+counted as 6 s, rests not counted: in the simulation 25-50 minutes after the first push; if nobody recognises pushing: `t_lie` seconds on her side), lamb, done.
 soon: she lay down `n_down` times or more within the last hour (restless; early labour in the pen simulation: 99 %, other ewes about 1 % of the time) and was seen flat. It is shown, not urgent.
 Input of one moment: rows, one per number: (x, y, class 0 up 1 lying 2 flat, push, rear, seen); parts [(x,y,length)], lambs [(x,y)] on the floor of the pen (metres).
 push: 1 pushing seen, 0 not seen, None not measured (it needs a short video, one picture cannot show it). rear: 1 if a camera can look at her rear end now."""
@@ -11,9 +12,9 @@ import math, numpy as np
 from collections import deque
 from scipy.optimize import linear_sum_assignment as pair
 from watch import walked
-DEF=dict(t_lab=240,t_hard=720,n_down=5,m_flat=1.,t_blind=1800,t_done=600,r_part=1.1,r_lamb=1.7,step=.03,share_flat=.6,share_part=.15)
+DEF=dict(t_lab=240,t_hard=300,n_down=5,m_flat=1.,t_blind=600,t_lie=1800,t_done=600,r_part=1.1,r_lamb=1.7,step=.03,share_flat=.6,share_part=.15,n_bout=4,m_bout=3.,n_many=5,t_bout=1200)
 class Ewe:
-    def __init__(s,no,t): s.no=no; s.x=s.y=0.; s.c=0; s.last=t; s.birth=""; s.since=t; s.ev=deque(); s.sum=[0,0,0]; s.yes=deque(); s.t0=None; s.ref=0.; s.prog=t; s.lambs=0; s.tl=None; s.len=deque(); s.pu=deque(); s.run=0; s.soon=-9e9; s.wk=t; s.known=-9e9; s.lie=None; s.cand=t; s.downs=deque(); s.fl=deque()
+    def __init__(s,no,t): s.no=no; s.x=s.y=0.; s.c=0; s.last=t; s.birth=""; s.since=t; s.ev=deque(); s.sum=[0,0,0]; s.yes=deque(); s.t0=None; s.ref=0.; s.prog=t; s.lambs=0; s.tl=None; s.len=deque(); s.pu=deque(); s.run=0; s.soon=-9e9; s.wk=t; s.known=-9e9; s.lie=None; s.cand=t; s.downs=deque(); s.fl=deque(); s.bout=deque(); s.fa=None; s.toil=0.
     def add(s,t,flat,shows,rear,win=300):
         """history of the last five minutes with running sums"""
         s.ev.append((t,flat,shows,rear)); s.sum[0]+=flat; s.sum[1]+=shows; s.sum[2]+=rear
@@ -29,13 +30,20 @@ class Ewe:
             s.lie=d; s.cand=t
             if d: s.downs.append(t)
         if s.c==2 and (not s.fl or t-s.fl[-1]>=1): s.fl.append(t)
+        if s.c==2:                                                                  # one after another: times lying on her side (at least 6 s, with 5 s or more of something else in between)
+            if s.fa is None: s.fa=[t,t]
+            s.fa[1]=t
+            if t-s.fa[0]>=6 and (not s.bout or s.bout[-1][0]!=s.fa[0]): s.bout.append([s.fa[0],t])
+            if s.bout and s.bout[-1][0]==s.fa[0]: s.bout[-1][1]=t
+        elif s.fa and t-s.fa[1]>=5: s.fa=None
+        while s.bout and s.bout[0][1]<t-1200: s.bout.popleft()
         while s.downs and s.downs[0]<t-3600: s.downs.popleft()
         while s.fl and s.fl[0]<t-3600: s.fl.popleft()
     def clear(s): s.ev.clear(); s.yes.clear(); s.sum=[0,0,0]; s.len.clear()
 class Herd:
     def __init__(s,n,t=0.,**k): s.p={**DEF,**k}; s.E=[Ewe(i+1,t) for i in range(n)]; s.L=[]; s.out=[]; s.t=s.t00=t
     # ---- what state is she in -----------------------------------------------------
-    def say(s,t,e,kind): s.out.append(dict(t=t,kind=kind,no=e.no,pos=(e.x,e.y)))
+    def say(s,t,e,kind,why=""): s.out.append(dict(t=t,kind=kind,no=e.no,pos=(e.x,e.y),why=why))
     def step(s,t,rows,parts,lambs):
         dt=max(1e-3,t-s.t); s.t=t; p=s.p; got={}
         for e,(x,y,c,push,rear,seen) in zip(s.E,rows):
@@ -61,17 +69,19 @@ class Herd:
         p=s.p; k=len(e.ev)
         if k<3: return
         nf,np_,nr=e.sum; known=t-e.known<300; pushing=len(e.pu)>=4; first=e.yes[0] if e.yes else t; shows=np_>=max(3,p["share_part"]*k); flat=nf>=p["share_flat"]*k
-        long=flat and t-first>=p["t_lab"]-dt; work=shows or (pushing and nf>0) or (long and not known)          # work: the lamb is being driven out
+        q=[b-max(a,t-p["t_bout"]) for a,b in e.bout if b>t-p["t_bout"]]; again_flat=len(q)>=p["n_many"] or (len(q)>=p["n_bout"] and sum(q)>=60*p["m_bout"])      # real ewes get up between the pushes: down on the side again and again
+        long=flat and t-first>=p["t_lab"]-dt; work=shows or (pushing and nf>0) or (not known and (long or (again_flat and nf>0)))          # work: the lamb is being driven out
         if e.birth in("","soon","done","lamb") and work and (e.birth in("","soon") or t-e.tl>300):
-            again=e.birth in("done","lamb"); e.birth="labour"; e.since=t; e.t0=first; e.prog=t; e.ref=0.; e.len.clear(); e.wk=t; s.say(t,e,"again" if again else "labour")
+            again=e.birth in("done","lamb"); e.birth="labour"; e.since=t; e.t0=first; e.prog=t; e.ref=0.; e.len.clear(); e.wk=t; e.toil=0.; s.say(t,e,"again" if again else "labour","shows" if shows else "pushing" if pushing and nf>0 else "long on her side" if long and not known else "again and again on her side")
         if e.birth in("labour","hard"):
             if work: e.wk=t
-            if t-e.wk>300: e.prog=t                                                                              # she rests: the clock of standstill starts anew
+            e.toil+=(6. if e.pu and e.pu[-1]==t else 0.) if known else dt*(e.c==2)                                                                      # only the time she works counts for the standstill
+            if t-e.wk>300: e.prog=t; e.toil=0.                                                                              # she rests: the clock of standstill starts anew
             if len(e.len)>=3:
                 m=float(np.median([l for _,l in e.len]))
-                if m>e.ref+p["step"]: e.ref=m; e.prog=t
+                if m>e.ref+p["step"]: e.ref=m; e.prog=t; e.toil=0.
             rear=nr>.3*k                                                                                          # can anybody judge the progress? if no camera sees her rear, wait longer
-            if e.birth=="labour" and work and t-e.prog>=(p["t_hard"] if rear else p["t_blind"]): e.birth="hard"; e.since=t; s.say(t,e,"hard")
+            if e.birth=="labour" and work and e.toil>=(p["t_lie"] if not known else p["t_hard"] if rear else p["t_blind"]): e.birth="hard"; e.since=t; s.say(t,e,"hard")
             if e.birth=="labour" and t-e.wk>2400: e.birth=""; e.since=t                                           # nothing for a long time: it was not labour
         if e.birth=="lamb" and t-e.tl>=p["t_done"] and not shows and nf<.4*k: e.birth="done"; e.since=t; s.say(t,e,"done")
     def beside(s,t,x,y):
@@ -95,4 +105,4 @@ class Herd:
             w,b=max(((walked(math.hypot(b["x"]-a["x0"],b["y"]-a["y0"]),a["t0"]-b["last"],dt),id(b)) for b in L if b["sure"] and b is not a and b["last"]<a["t0"]),default=(0,None))
             if w>prior: L[:]=[b_ for b_ in L if id(b_)!=b]; continue                     # a known lamb that walked here
             e=mum[2] if near else min(((math.hypot(e.x-a["x0"],e.y-a["y0"]),e.no,e) for e in s.E))[2]
-            e.lambs+=1; e.birth="lamb"; e.since=e.tl=t; e.clear(); s.say(t,e,"lamb")
+            e.lambs+=1; e.birth="lamb"; e.since=e.tl=t; e.clear(); e.bout.clear(); e.fa=None; s.say(t,e,"lamb")

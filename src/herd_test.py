@@ -1,8 +1,8 @@
 """Tests the states of the register (herd.py) on a whole night: where the numbers are comes from night.py (camera boxes -> follow.py);
 pushing, parts at the rear and lambs are made from the simulated truth with misses, errors and false ones, only when a camera can see them.
-python src/herd_test.py <pen.npz> [net=mix] [tag=] [push=0|1] [show=1] [any rule of herd.DEF=value]   -> one line of numbers (JSON)"""
+python src/herd_test.py <pen.npz> [net=mix] [tag=] [push=0|1] [hit=.6] [fa=.03] [show=1] [any rule of herd.DEF=value]   -> one line of numbers (JSON)"""
 import sys,json,math,numpy as np; sys.path.insert(0,"src"); import pen_sim as P, herd; F=P.FI
-f=sys.argv[1]; o=dict(a.split("=") for a in sys.argv[2:]); push=o.get("push","1")=="1"
+f=sys.argv[1]; o=dict(a.split("=") for a in sys.argv[2:]); push=o.get("push","1")=="1"; HIT,FA=float(o.get("hit",.6)),float(o.get("fa",.03))      # share of the moments of pushing that are recognised, share of the other moments on her side taken for pushing: ASSUMED, no model has shown it yet
 z=np.load(f,allow_pickle=True); S=z["S"]; m=json.loads(str(z["meta"])); tr=json.load(open(f[:-4]+"_truth.json")); E=np.where(~np.array(m["is_lamb"],bool))[0]; n=len(E); g=np.random.default_rng(3)
 q=np.load(f[:-4]+f"_{o.get('net','mix')}{o.get('tag','')}.night.npz"); Z,RE,BA,CH=q["Z"],q["RE"],q["baby"],q["ev"]; dt=float(q["step"]); T=min(len(S)-1,int(len(Z)*dt)); cut=np.searchsorted(BA[:,0],np.arange(len(Z)+1)); LIB={}
 def ext(k,ps):
@@ -20,7 +20,7 @@ W=herd.Herd(n,**{k:float(v) for k,v in o.items() if k in herd.DEF})
 for k in range(1,len(Z)):
     t=k*dt; s=S[int(t)]; r=Z[k]; c=r[:,3].astype(int); now=r[:,4].astype(int); seen=r[:,5]>.5; U=[None]*n; parts=[]
     if push:
-        for i in np.where((c==2)&(now>=0))[0]: U[i]=int(g.random()<(.6 if s[E[now[i]],F["strain"]]>.6 else .03))
+        for i in np.where((c==2)&(now>=0))[0]: U[i]=int(g.random()<(HIT if s[E[now[i]],F["strain"]]>.6 else FA))
     for i in E[RE[k]]:
         if s[i,F["part_s"]]<0: continue
         e=ext(int(s[i,F["lib"]]),s[i,F["part_s"]])
@@ -37,10 +37,11 @@ for x in tr:
 def mine(q,l,t0,t1):
     if not(t0<=q["t"]<=t1): return False
     i=E[l["ewe"]]; s=S[min(T-1,int(q["t"])),i]; return math.hypot(s[0]-q["pos"][0],s[1]-q["pos"][1])<1.2 and carry(q["no"]-1,q["t"]) in(-1,l["ewe"])
-N=dict(labour=[0,0,[]],hard=[0,0,[]],lamb=[0,0,[]]); early=0
+N=dict(labour=[0,0,[]],hard=[0,0,[]],lamb=[0,0,[]]); early=0; soon_labour=[]
 for l in labours:
     M=[(k,q) for k,q in enumerate(W.out)]
     h=[(k,q) for k,q in M if q["kind"] in("labour","again") and mine(q,l,l["first"]-60,l["b"]+60)]; N["labour"][0]+=1; N["labour"][1]+=bool([q for _,q in h if q["t"]<=l["a"]+300]) ; N["labour"][2]+=[min(q["t"] for _,q in h)-l["a"]] if h else []; used|={k for k,_ in h}
+    if l["j"]==0: z=[q for _,q in h if q["t"]<l["a"]-600]; soon_labour.append([bool(z),round((l["a"]-z[0]["t"])/60) if z else 0,z[0]["why"] if z else ""])      # "in labour" more than 10 min before the first push: too early
     l["same"]=bool(number(l["ewe"],l["a"])==number(l["ewe"],min(l["b"],T-1)))
     h=[(k,q) for k,q in M if q["kind"]=="hard" and mine(q,l,l["first"]-60,l["b"]+60)]; used|={k for k,_ in h}
     if not l["born"] and l["b"]-l["a"]>1200: N["hard"][0]+=1; N["hard"][1]+=bool(h); N["hard"][2]+=[min(q["t"] for _,q in h)-l["a"]] if h else []
@@ -51,9 +52,9 @@ first={}
 for l in labours: first.setdefault(l["ewe"],l)
 so=[(l,[q["t"] for q in W.out if q["kind"]=="soon" and mine(q,l,l["first"]-60,l["a"])]) for l in first.values()]; R["soon"]=[len(so),sum(bool(x) for _,x in so),[l["a"]-min(x) for l,x in so if x]]; used|={j for j,q in enumerate(W.out) if q["kind"]=="soon" and any(mine(q,l,l["first"]-60,l["b"]+7200) for l in labours)}
 fin=[l for l in labours if l["born"] and l["b"]<T-1800]; done=[q for q in W.out if q["kind"]=="done"]; mums={l["ewe"] for l in fin}
-R.update({k:[v[0],v[1],[round(float(u)) for u in v[2]]] for k,v in N.items()}); R["normal_called_hard"]=[early,sum(l["born"] for l in labours)]; R["finished"]=[len(mums),sum(any(mine(q,dict(ewe=e),0,T) for q in done) for e in mums)]
+R.update({k:[v[0],v[1],[round(float(u)) for u in v[2]]] for k,v in N.items()}); R["normal_called_hard"]=[early,sum(l["born"] for l in labours)]; R["labour_too_early"]=[len(soon_labour),sum(x[0] for x in soon_labour),[x[1:] for x in soon_labour if x[0]]]; R["finished"]=[len(mums),sum(any(mine(q,dict(ewe=e),0,T) for q in done) for e in mums)]
 R["same_number_during_labour"]=[len(labours),sum(l["same"] for l in labours)]; R["false"]={k:sum(1 for j,q in enumerate(W.out) if q["kind"]==k and j not in used) for k in("soon","labour","hard","lamb")}
 if o.get("show")=="1":
-    for l in labours: print({k:v for k,v in l.items()},[(q["kind"],q["t"]-l["a"]) for q in W.out if mine(q,l,l["first"]-60,l["b"]+1500)])
+    for l in labours: print({k:v for k,v in l.items()},[(q["kind"],q["t"]-l["a"],*([q["why"]] if q["why"] else [])) for q in W.out if mine(q,l,l["first"]-60,l["b"]+1500)])
     print("not used",[(q["kind"],q["t"],q["no"],np.round(q["pos"],1).tolist()) for j,q in enumerate(W.out) if j not in used and q["kind"]!="done"])
 print(json.dumps(R))

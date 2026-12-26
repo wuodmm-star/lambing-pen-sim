@@ -26,7 +26,7 @@
 
 没有足够的真实录像，所以先在电脑里造一个尽量真实的羊圈，用它来训练和测试。
 
-> **现在还不能用在真的羊圈里。** 模拟里的跟踪和判断已经不错，但第一版识别模型在真实照片上认不好羊羔，判断规则在一段真实录像上也没有通过。下面写了真实成绩，包括不好的。
+> **现在还不能用在真的羊圈里。** 模拟里的跟踪和判断已经不错，但在真实照片上还有近一半羊羔认不出，判断规则也只在一段真实录像上试过。下面写了真实成绩，包括不好的。
 
 ### 预告
 
@@ -47,28 +47,28 @@
 
 参数是论文里查到的，还是自己定的，都写在 [docs/参数来源.md](docs/参数来源.md)。
 
-### 成绩（2026-12-26）
+### 成绩（2026-12-27）
 
-**在模拟羊圈里测跟踪和判断**：4 个羊圈各 5 小时，屋顶加四角的摄像头。这里没有用真的识别模型，而是用正确答案加上误差来代替；这些羊圈也用来调过程序，所以成绩偏好。
+**在模拟羊圈里测跟踪和判断**：6 个羊圈各 5 小时，屋顶加四角的摄像头。这里没有用真的识别模型，而是用正确答案加上误差来代替，并且假定母羊用力时有 60% 的画面认得出，这一点还没有在真实画面上证明；这些羊圈也用来调过程序，所以成绩偏好。
 
 | 项目 | 结果 |
 |---|---|
-| 5 分钟内发现生产中 | 22 次里 22 次，最慢 164 秒 |
-| 发现难产 | 4 次里 4 次，一般用力后 15 分钟左右 |
-| 顺产被错报成难产 | 18 次里 2 次 |
+| 5 分钟内发现生产中 | 33 次里 33 次，最慢 164 秒 |
+| 发现难产 | 6 次里 6 次，但要到开始用力后 37 到 51 分钟，太晚 |
+| 顺产被错报成难产 | 27 次里 0 次 |
 | 5 小时后号码还对 | 80% 到 100% |
 
-**第一次拿一段真实分娩的录像试判断规则，没有通过**：真实的母羊侧躺的时间比模拟里短得多，只靠侧躺时没有报"生产中"；加上"用力"的信号后，又错报成难产。所以上面这张表只说明模拟里的情况，规则还要按真实录像改。
+**一段真实分娩的录像**（同一只羊，生了两只）：第一次试，没有通过，因为真实的母羊反复起卧，每次侧躺的时间比模拟里短得多。按这段录像改过规则后，两次分娩都在羊羔出来之前报了"生产中"，也没有错报难产。但规则就是照它改的，羊的姿势也是人看着标的，所以这不算独立的证明。
 
-**真实照片考试**：127 张公开的真实画面，第一版模型（只用 1257 张模拟画面训练）。
+**真实照片考试**：127 张公开的真实画面。两版模型都只用模拟画面训练，没有看过真实照片。
 
-| 项目 | 没训练过的现成模型 | 第一版 |
-|---|---|---|
-| 83 只羊羔里找到 | 25 | **9，更差** |
-| 75 张没有羊羔的画面里认错 | 26 | 19 |
-| 羊舍顶上拍的 349 只大羊里找到 | 26 | **264** |
+| 项目 | 没训练过的现成模型 | 第一版，1257 张 | 第二版，2675 张 |
+|---|---|---|---|
+| 83 只羊羔里找到 | 25 | 9 | **46** |
+| 75 张没有羊羔的画面里认错 | 26 | 19 | 16 |
+| 羊舍顶上拍的 349 只大羊里找到 | 26 | 264 | **295** |
 
-羊羔认不好的主要原因：训练画面都是从高处拍的，羊羔很小；考试照片多是近处平拍的。新一版加了近处画面，正在训练。
+第一版认不好羊羔，是因为训练画面都从高处拍，羊羔很小，而考试照片多是近处平拍的；第二版加了近处画面，就好了很多。仍有近一半羊羔认不出，还不够用。下一版会加进真实照片一起训练。
 
 ### 怎么用
 
@@ -109,7 +109,7 @@ SETS=demo VAL=demo bash src/train.sh first 40 yolo26s-pose.pt bones 4 960   # �
 
 本物の映像が足りないため、まずコンピューターの中にできるだけ本物に近い羊舎を作り、それで学習とテストをしています。
 
-> **まだ本物の羊舎では使えません。** シミュレーションの中では追跡と判定がかなりできるようになりましたが、最初の認識モデルは本物の写真で子羊をうまく見つけられず、判定ルールも本物の分娩映像 1 本で失敗しました。悪い結果も含めて、下にそのまま書いています。
+> **まだ本物の羊舎では使えません。** シミュレーションの中では追跡と判定がかなりできるようになりましたが、本物の写真ではまだ子羊の半分近くを見つけられず、判定ルールも本物の映像 1 本でしか試していません。悪い結果も含めて、下にそのまま書いています。
 
 ### 予告
 
@@ -130,28 +130,28 @@ SETS=demo VAL=demo bash src/train.sh first 40 yolo26s-pose.pt bones 4 960   # �
 
 どの数値が論文によるもので、どれを自分で決めたかは [docs/parameters.ja.md](docs/parameters.ja.md) にあります。
 
-### 結果（2026-12-26）
+### 結果（2026-12-27）
 
-**シミュレーションの羊舎での追跡と判定**：4 つの羊舎で各 5 時間、カメラは天井と四隅。ここでは本物の認識モデルを使わず、正解に誤差を加えたもので代用しています。また、これらの羊舎はプログラムの調整にも使ったため、結果は良めに出ています。
+**シミュレーションの羊舎での追跡と判定**：6 つの羊舎で各 5 時間、カメラは天井と四隅。ここでは本物の認識モデルを使わず、正解に誤差を加えたもので代用しています。母羊がいきんでいる画像の 60 % で、それを認識できると仮定していますが、本物の画像ではまだ確かめていません。また、これらの羊舎はプログラムの調整にも使ったため、結果は良めに出ています。
 
 | 項目 | 結果 |
 |---|---|
-| 5 分以内に分娩中と分かった | 22 回中 22 回、最も遅くて 164 秒 |
-| 難産を見つけた | 4 回中 4 回、いきみ始めてから 15 分ほど |
-| 正常な分娩を難産と誤報 | 18 回中 2 回 |
+| 5 分以内に分娩中と分かった | 33 回中 33 回、最も遅くて 164 秒 |
+| 難産を見つけた | 6 回中 6 回、ただし、いきみ始めてから 37〜51 分後で遅すぎる |
+| 正常な分娩を難産と誤報 | 27 回中 0 回 |
 | 5 時間後も番号が正しい | 80〜100 % |
 
-**本物の分娩映像 1 本で判定ルールを初めて試したところ、失敗しました**：本物の母羊が横倒しになっている時間はシミュレーションよりずっと短く、横倒しだけでは「分娩中」と知らせられませんでした。いきみの信号を加えると、今度は誤って難産と知らせました。上の表はシミュレーションの中だけの結果で、ルールは本物の映像に合わせて直す必要があります。
+**本物の分娩映像 1 本**（同じ羊が 2 頭を出産）：最初の試験は失敗でした。本物の母羊は何度も寝起きし、1 回の横倒しの時間がシミュレーションよりずっと短かったためです。この映像に合わせてルールを直すと、2 回とも子羊が出る前に「分娩中」と知らせ、難産の誤報もありませんでした。ただし、ルールはこの映像に合わせて直したもので、羊の姿勢も人が見て記録したため、独立した証明にはなりません。
 
-**本物の写真でのテスト**：公開されている本物の画像 127 枚、最初のモデル（シミュレーション画像 1257 枚だけで学習）。
+**本物の写真でのテスト**：公開されている本物の画像 127 枚。どちらのモデルもシミュレーション画像だけで学習し、本物の写真は見ていません。
 
-| 項目 | 学習していない既成モデル | 最初のモデル |
-|---|---|---|
-| 子羊 83 頭のうち見つけた数 | 25 | **9、悪化** |
-| 子羊のいない 75 枚での間違い | 26 | 19 |
-| 羊舎の天井から撮った大人の羊 349 頭のうち見つけた数 | 26 | **264** |
+| 項目 | 学習していない既成モデル | 第 1 版、1257 枚 | 第 2 版、2675 枚 |
+|---|---|---|---|
+| 子羊 83 頭のうち見つけた数 | 25 | 9 | **46** |
+| 子羊のいない 75 枚での間違い | 26 | 19 | 16 |
+| 羊舎の天井から撮った大人の羊 349 頭のうち見つけた数 | 26 | 264 | **295** |
 
-子羊を見つけられない主な理由：学習用の画像は高い所から撮ったものばかりで子羊が小さく、テストの写真は近くから水平に撮ったものが多いためです。次の版では近くからの画像を加え、いま学習中です。
+第 1 版が子羊を見つけられなかったのは、学習用の画像が高い所から撮ったものばかりで子羊が小さく、テストの写真は近くから水平に撮ったものが多かったためです。第 2 版では近くからの画像を加え、大きく良くなりました。それでも子羊の半分近くを見つけられず、まだ実用にはなりません。次の版では本物の写真も加えて学習します。
 
 ### 使い方
 
@@ -192,7 +192,7 @@ In winter, ewes give birth in the barn and nobody can stand there all the time. 
 
 There is not enough real footage, so a pen that is as realistic as possible is built in the computer first and used for training and testing.
 
-> **Not ready for a real barn yet.** Tracking and judging work fairly well in the simulation, but the first detector is poor at finding lambs in real photographs, and the rules failed on one recording of a real birth. The honest numbers are below, the bad ones included.
+> **Not ready for a real barn yet.** Tracking and judging work fairly well in the simulation, but in real photographs nearly half of the lambs are still missed, and the rules have been tried on only one real recording. The honest numbers are below, the bad ones included.
 
 ### Coming next
 
@@ -213,28 +213,28 @@ None of the three is finished yet. This page is updated with every step.
 
 Which numbers come from papers and which were chosen by the author: [docs/parameters.en.md](docs/parameters.en.md).
 
-### Results (2026-12-26)
+### Results (2026-12-27)
 
-**Tracking and judging in simulated pens**: 4 pens of 5 hours each, cameras on the roof and in the four corners. The real detector is not used here; the true answer plus errors stands in for it. These pens were also used for tuning, so the numbers are on the good side.
+**Tracking and judging in simulated pens**: 6 pens of 5 hours each, cameras on the roof and in the four corners. The real detector is not used here; the true answer plus errors stands in for it, and it is assumed that pushing is recognised in 60 % of the pictures in which a ewe pushes, which has not been shown on real pictures yet. These pens were also used for tuning, so the numbers are on the good side.
 
 | | Result |
 |---|---|
-| Birth reported within 5 minutes | 22 of 22, slowest 164 seconds |
-| Difficult births found | 4 of 4, usually about 15 minutes after pushing began |
-| Normal births wrongly called difficult | 2 of 18 |
+| Birth reported within 5 minutes | 33 of 33, slowest 164 seconds |
+| Difficult births found | 6 of 6, but only 37 to 51 minutes after pushing began, which is too late |
+| Normal births wrongly called difficult | 0 of 27 |
 | Numbers still right after 5 hours | 80 % to 100 % |
 
-**The first try of the rules on a recording of one real birth failed**: the real ewe lay flat on her side far less than the simulated ones, so lying alone did not trigger a message, and with a pushing signal added the birth was wrongly called difficult. The table above only describes the simulation; the rules still have to be adapted to real recordings.
+**One real recording** (one ewe giving birth to two lambs): the first try failed, because the real ewe got up and lay down again and again and stayed on her side for much shorter times than the simulated ones. After the rules were changed to fit this recording, both births were reported before the lamb came out, with no false report of a difficult birth. But the rules were changed using this very recording, and a person read the postures, so it is not independent proof.
 
-**Test on real photographs**: 127 public real pictures, first model (trained on 1257 simulated pictures only).
+**Test on real photographs**: 127 public real pictures. Both versions were trained on simulated pictures only and never saw a real one.
 
-| | Ready-made model without training | First version |
-|---|---|---|
-| Lambs found, of 83 | 25 | **9, worse** |
-| Pictures without a lamb judged wrongly, of 75 | 26 | 19 |
-| Adult sheep seen from barn roofs found, of 349 | 26 | **264** |
+| | Ready-made model without training | First version, 1257 pictures | Second version, 2675 pictures |
+|---|---|---|---|
+| Lambs found, of 83 | 25 | 9 | **46** |
+| Pictures without a lamb judged wrongly, of 75 | 26 | 19 | 16 |
+| Adult sheep seen from barn roofs found, of 349 | 26 | 264 | **295** |
 
-Main reason for the missed lambs: the training pictures were all taken from high up, with very small lambs, while most test pictures are close and at eye level. The next version adds close views and is being trained now.
+The first version missed the lambs because its training pictures were all taken from high up, with very small lambs, while most test pictures are close and at eye level. The second version adds close views and is much better. It still misses nearly half of the lambs, which is not good enough. The next version will also be trained on real photographs.
 
 ### How to use it
 
