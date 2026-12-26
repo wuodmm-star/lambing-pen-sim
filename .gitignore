@@ -1,0 +1,13 @@
+__pycache__/
+.venv/
+.venv-yolo/
+yolo/
+weights/
+data/
+assets/tex/
+tools/dl/
+tools/blender-*/
+runs/*
+!runs/lib/
+*.blend1
+*.pt
