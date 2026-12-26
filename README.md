@@ -62,17 +62,27 @@
 
 **一段真实分娩的录像**（同一只羊，生了两只）：第一次试，没有通过，因为真实的母羊反复起卧，每次侧躺的时间比模拟里短得多。按这段录像改过规则后，两次分娩都在羊羔出来之前报了"生产中"，也没有错报难产。但规则就是照它改的，羊的姿势也是人看着标的，所以这不算独立的证明。
 
-**真实照片考试**：127 张公开的真实画面。两版模型都只用模拟画面训练，没有看过真实照片。
+**真实照片考试**：127 张公开的真实画面。第一、二版只用模拟画面训练；第三版又加了甘肃一个产羔棚的 1431 张真实照片。
 
-| 项目 | 没训练过的现成模型 | 第一版，1257 张 | 第二版，2675 张 |
-|---|---|---|---|
-| 83 只羊羔里找到 | 25 | 9 | **46** |
-| 75 张没有羊羔的画面里认错 | 26 | 19 | 16 |
-| 羊舍顶上拍的 349 只大羊里找到 | 26 | 264 | **295** |
+| 项目 | 没训练过的现成模型 | 第一版，1257 张 | 第二版，2675 张 | 第三版，再加 1431 张真实照片 |
+|---|---|---|---|---|
+| 83 只羊羔里找到 | 25 | 9 | **46** | 38 |
+| 75 张没有羊羔的画面里认错 | 26 | 19 | 16 | 16 |
+| 羊舍顶上拍的 349 只大羊里找到 | 26 | 264 | 295 | **314** |
 
-第一版认不好羊羔，是因为训练画面都从高处拍，羊羔很小，而考试照片多是近处平拍的；第二版加了近处画面，就好了很多。仍有近一半羊羔认不出，还不够用。下一版会加进真实照片一起训练。
+第一版认不好羊羔，是因为训练画面都从高处拍，羊羔很小，而考试照片多是近处平拍的；第二版加了近处画面，就好了很多。第三版加了一个羊棚的真实照片，别处的羊羔反而认得少了。仍有近一半羊羔认不出，还不够用。
 
 **换一个地方，第二版就差很多**：甘肃一个产羔棚的 183 张照片里有 45 只羊羔，只找到 8 到 13 只，还有 20 到 69 张照片认出了不存在的羊羔（随画面大小变化）。上面那段真实分娩录像抽出 320 张画面，只有 3 到 14 张找到了母羊。
+
+**在新羊圈标几张照片，帮助很大**：同一段分娩录像，前 50 分钟里标 10 张用来学，后面的 40 张画面用来考。
+
+| 项目 | 第三版直接用 | 第三版加 10 张标注 | 没见过模拟画面的普通模型加 10 张标注 |
+|---|---|---|---|
+| 40 张里找到母羊 | 5 | **37** | 34 |
+| 29 只羊羔里找到 | 5 | **22** | 19 |
+| 27 张里认错羊羔 | 0 | 0 | 2 |
+
+这里学的和考的是同一个羊圈、同一只母羊、同一个摄像头，每组也只训练了一次，所以只说明方向，不能当作大羊圈里的成绩。
 
 ### 怎么用
 
@@ -149,17 +159,27 @@ SETS=demo VAL=demo bash src/train.sh first 40 yolo26s-pose.pt bones 4 960   # �
 
 **本物の分娩映像 1 本**（同じ羊が 2 頭を出産）：最初の試験は失敗でした。本物の母羊は何度も寝起きし、1 回の横倒しの時間がシミュレーションよりずっと短かったためです。この映像に合わせてルールを直すと、2 回とも子羊が出る前に「分娩中」と知らせ、難産の誤報もありませんでした。ただし、ルールはこの映像に合わせて直したもので、羊の姿勢も人が見て記録したため、独立した証明にはなりません。
 
-**本物の写真でのテスト**：公開されている本物の画像 127 枚。どちらのモデルもシミュレーション画像だけで学習し、本物の写真は見ていません。
+**本物の写真でのテスト**：公開されている本物の画像 127 枚。第 1 版と第 2 版はシミュレーション画像だけで学習しました。第 3 版では、甘粛省のある分娩用の羊舎の本物の写真 1431 枚を加えました。
 
-| 項目 | 学習していない既成モデル | 第 1 版、1257 枚 | 第 2 版、2675 枚 |
-|---|---|---|---|
-| 子羊 83 頭のうち見つけた数 | 25 | 9 | **46** |
-| 子羊のいない 75 枚での間違い | 26 | 19 | 16 |
-| 羊舎の天井から撮った大人の羊 349 頭のうち見つけた数 | 26 | 264 | **295** |
+| 項目 | 学習していない既成モデル | 第 1 版、1257 枚 | 第 2 版、2675 枚 | 第 3 版、本物の写真 1431 枚を追加 |
+|---|---|---|---|---|
+| 子羊 83 頭のうち見つけた数 | 25 | 9 | **46** | 38 |
+| 子羊のいない 75 枚での間違い | 26 | 19 | 16 | 16 |
+| 羊舎の天井から撮った大人の羊 349 頭のうち見つけた数 | 26 | 264 | 295 | **314** |
 
-第 1 版が子羊を見つけられなかったのは、学習用の画像が高い所から撮ったものばかりで子羊が小さく、テストの写真は近くから水平に撮ったものが多かったためです。第 2 版では近くからの画像を加え、大きく良くなりました。それでも子羊の半分近くを見つけられず、まだ実用にはなりません。次の版では本物の写真も加えて学習します。
+第 1 版が子羊を見つけられなかったのは、学習用の画像が高い所から撮ったものばかりで子羊が小さく、テストの写真は近くから水平に撮ったものが多かったためです。第 2 版では近くからの画像を加え、大きく良くなりました。第 3 版では 1 つの羊舎の本物の写真を加えましたが、ほかの場所の子羊はかえって見つけにくくなりました。それでも子羊の半分近くを見つけられず、まだ実用にはなりません。
 
 **場所が変わると、第 2 版の成績は大きく下がります**：甘粛省のある分娩用の羊舎の写真 183 枚では、子羊 45 頭のうち 8〜13 頭しか見つけられず、20〜69 枚で、いない子羊を見つけたと間違えました（画像の大きさで変わります）。上の本物の分娩映像から取った 320 枚では、母羊を見つけたのは 3〜14 枚だけでした。
+
+**新しい羊舎の写真に数枚だけ印を付けると、大きく良くなります**：同じ分娩映像の最初の 50 分から 10 枚に印を付けて学習し、その後の 40 枚でテストしました。
+
+| 項目 | 第 3 版をそのまま使用 | 第 3 版に印付き 10 枚を追加 | シミュレーション画像を見ていない普通のモデルに印付き 10 枚を追加 |
+|---|---|---|---|
+| 40 枚のうち母羊を見つけた数 | 5 | **37** | 34 |
+| 子羊 29 頭のうち見つけた数 | 5 | **22** | 19 |
+| 27 枚のうち子羊を間違えた数 | 0 | 0 | 2 |
+
+学習とテストは同じ羊舎、同じ母羊、同じカメラで、学習も各 1 回だけです。方向を示すだけで、大きな羊舎での成績とは言えません。
 
 ### 使い方
 
@@ -236,17 +256,27 @@ Which numbers come from papers and which were chosen by the author: [docs/parame
 
 **One real recording** (one ewe giving birth to two lambs): the first try failed, because the real ewe got up and lay down again and again and stayed on her side for much shorter times than the simulated ones. After the rules were changed to fit this recording, both births were reported before the lamb came out, with no false report of a difficult birth. But the rules were changed using this very recording, and a person read the postures, so it is not independent proof.
 
-**Test on real photographs**: 127 public real pictures. Both versions were trained on simulated pictures only and never saw a real one.
+**Test on real photographs**: 127 public real pictures. The first and second versions were trained on simulated pictures only; the third adds 1431 real photographs from one lambing shed in Gansu, China.
 
-| | Ready-made model without training | First version, 1257 pictures | Second version, 2675 pictures |
-|---|---|---|---|
-| Lambs found, of 83 | 25 | 9 | **46** |
-| Pictures without a lamb judged wrongly, of 75 | 26 | 19 | 16 |
-| Adult sheep seen from barn roofs found, of 349 | 26 | 264 | **295** |
+| | Ready-made model without training | First version, 1257 pictures | Second version, 2675 pictures | Third version, plus 1431 real photographs |
+|---|---|---|---|---|
+| Lambs found, of 83 | 25 | 9 | **46** | 38 |
+| Pictures without a lamb judged wrongly, of 75 | 26 | 19 | 16 | 16 |
+| Adult sheep seen from barn roofs found, of 349 | 26 | 264 | 295 | **314** |
 
-The first version missed the lambs because its training pictures were all taken from high up, with very small lambs, while most test pictures are close and at eye level. The second version adds close views and is much better. It still misses nearly half of the lambs, which is not good enough. The next version will also be trained on real photographs.
+The first version missed the lambs because its training pictures were all taken from high up, with very small lambs, while most test pictures are close and at eye level. The second version adds close views and is much better. The third version adds real photographs from one shed, and finds fewer lambs in other places. Nearly half of the lambs are still missed, which is not good enough.
 
 **In other places the second version does much worse**: in 183 photographs from a lambing shed in Gansu, China, it found only 8 to 13 of 45 lambs and saw a lamb that was not there in 20 to 69 of the pictures (depending on picture size). In 320 pictures taken from the real birth recording above, it found the ewe in only 3 to 14.
+
+**Marking a few pictures from the new pen helps a lot**: 10 pictures from the first 50 minutes of the same birth recording were marked and used for training; 40 later pictures were the test.
+
+| | Third version as it is | Third version plus 10 marked pictures | Ordinary model that never saw the simulation, plus 10 marked pictures |
+|---|---|---|---|
+| Ewe found, of 40 pictures | 5 | **37** | 34 |
+| Lambs found, of 29 | 5 | **22** | 19 |
+| Pictures with a wrong lamb, of 27 | 0 | 0 | 2 |
+
+Training and test show the same pen, the same ewe and the same camera, and each model was trained only once. This shows a direction; it is not a result for a large pen.
 
 ### How to use it
 
