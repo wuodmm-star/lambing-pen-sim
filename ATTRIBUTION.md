@@ -20,3 +20,9 @@
 
 ## 论文 ・ 論文 ・ Papers
 [中文](docs/参数来源.md) ・ [日本語](docs/parameters.ja.md) ・ [English](docs/parameters.en.md)
+
+## 用来考试的公开真实画面 ・ テストに使った公開の実写 ・ Public real pictures used for the tests
+没有放进本仓库。・ このリポジトリには含めていません。・ Not included in this repository.
+
+- [LambingSheep](https://huggingface.co/datasets/CondorG/LambingSheep) (Apache-2.0), CondorG
+- [Tjøtta lambing dataset](https://doi.org/10.6084/m9.figshare.28815974.v2), Pedro Gonçalves, Gustavo Corrente, Shelemia Nyamuryekunge, Grete Jørgensen

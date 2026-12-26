@@ -58,6 +58,8 @@
 | 顺产被错报成难产 | 27 次里 0 次 |
 | 5 小时后号码还对 | 80% 到 100% |
 
+**如果"用力"认不出，或者常常认错**：同样这 6 个羊圈，30 只母羊里有 29 只会过早报"生产中"，每晚约 14 条多余的消息。认准"用力"的部分还没有做出来，这是除羊羔以外最大的缺口。
+
 **一段真实分娩的录像**（同一只羊，生了两只）：第一次试，没有通过，因为真实的母羊反复起卧，每次侧躺的时间比模拟里短得多。按这段录像改过规则后，两次分娩都在羊羔出来之前报了"生产中"，也没有错报难产。但规则就是照它改的，羊的姿势也是人看着标的，所以这不算独立的证明。
 
 **真实照片考试**：127 张公开的真实画面。两版模型都只用模拟画面训练，没有看过真实照片。
@@ -69,6 +71,8 @@
 | 羊舍顶上拍的 349 只大羊里找到 | 26 | 264 | **295** |
 
 第一版认不好羊羔，是因为训练画面都从高处拍，羊羔很小，而考试照片多是近处平拍的；第二版加了近处画面，就好了很多。仍有近一半羊羔认不出，还不够用。下一版会加进真实照片一起训练。
+
+**换一个地方，第二版就差很多**：甘肃一个产羔棚的 183 张照片里有 45 只羊羔，只找到 8 到 13 只，还有 20 到 69 张照片认出了不存在的羊羔（随画面大小变化）。上面那段真实分娩录像抽出 320 张画面，只有 3 到 14 张找到了母羊。
 
 ### 怎么用
 
@@ -141,6 +145,8 @@ SETS=demo VAL=demo bash src/train.sh first 40 yolo26s-pose.pt bones 4 960   # �
 | 正常な分娩を難産と誤報 | 27 回中 0 回 |
 | 5 時間後も番号が正しい | 80〜100 % |
 
+**いきみを認識できない、または、よく間違える場合**：同じ 6 つの羊舎で、母羊 30 頭のうち 29 頭で「分娩中」の知らせが早すぎ、一晩に約 14 件の余計な知らせが出ます。いきみを正しく認識する部分はまだできておらず、子羊の認識と並ぶ最大の課題です。
+
 **本物の分娩映像 1 本**（同じ羊が 2 頭を出産）：最初の試験は失敗でした。本物の母羊は何度も寝起きし、1 回の横倒しの時間がシミュレーションよりずっと短かったためです。この映像に合わせてルールを直すと、2 回とも子羊が出る前に「分娩中」と知らせ、難産の誤報もありませんでした。ただし、ルールはこの映像に合わせて直したもので、羊の姿勢も人が見て記録したため、独立した証明にはなりません。
 
 **本物の写真でのテスト**：公開されている本物の画像 127 枚。どちらのモデルもシミュレーション画像だけで学習し、本物の写真は見ていません。
@@ -152,6 +158,8 @@ SETS=demo VAL=demo bash src/train.sh first 40 yolo26s-pose.pt bones 4 960   # �
 | 羊舎の天井から撮った大人の羊 349 頭のうち見つけた数 | 26 | 264 | **295** |
 
 第 1 版が子羊を見つけられなかったのは、学習用の画像が高い所から撮ったものばかりで子羊が小さく、テストの写真は近くから水平に撮ったものが多かったためです。第 2 版では近くからの画像を加え、大きく良くなりました。それでも子羊の半分近くを見つけられず、まだ実用にはなりません。次の版では本物の写真も加えて学習します。
+
+**場所が変わると、第 2 版の成績は大きく下がります**：甘粛省のある分娩用の羊舎の写真 183 枚では、子羊 45 頭のうち 8〜13 頭しか見つけられず、20〜69 枚で、いない子羊を見つけたと間違えました（画像の大きさで変わります）。上の本物の分娩映像から取った 320 枚では、母羊を見つけたのは 3〜14 枚だけでした。
 
 ### 使い方
 
@@ -224,6 +232,8 @@ Which numbers come from papers and which were chosen by the author: [docs/parame
 | Normal births wrongly called difficult | 0 of 27 |
 | Numbers still right after 5 hours | 80 % to 100 % |
 
+**If pushing is not recognised, or is often mistaken**: in the same 6 pens, 29 of 30 ewes are reported as giving birth too early, with about 14 needless messages per night. Recognising pushing reliably has not been built yet; next to the lambs it is the biggest gap.
+
 **One real recording** (one ewe giving birth to two lambs): the first try failed, because the real ewe got up and lay down again and again and stayed on her side for much shorter times than the simulated ones. After the rules were changed to fit this recording, both births were reported before the lamb came out, with no false report of a difficult birth. But the rules were changed using this very recording, and a person read the postures, so it is not independent proof.
 
 **Test on real photographs**: 127 public real pictures. Both versions were trained on simulated pictures only and never saw a real one.
@@ -235,6 +245,8 @@ Which numbers come from papers and which were chosen by the author: [docs/parame
 | Adult sheep seen from barn roofs found, of 349 | 26 | 264 | **295** |
 
 The first version missed the lambs because its training pictures were all taken from high up, with very small lambs, while most test pictures are close and at eye level. The second version adds close views and is much better. It still misses nearly half of the lambs, which is not good enough. The next version will also be trained on real photographs.
+
+**In other places the second version does much worse**: in 183 photographs from a lambing shed in Gansu, China, it found only 8 to 13 of 45 lambs and saw a lamb that was not there in 20 to 69 of the pictures (depending on picture size). In 320 pictures taken from the real birth recording above, it found the ewe in only 3 to 14.
 
 ### How to use it
 
